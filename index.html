@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>حركة العصائب - مجموعة المركز | استمارة العاطلين</title>
+  <title>الرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي | حركة العصائب - مجموعة المركز</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -58,7 +58,6 @@
       pointer-events: none;
     }
 
-    /* الترويسة الملكية */
     .header {
       text-align: center;
       padding-bottom: 20px;
@@ -95,6 +94,14 @@
       text-shadow: 0 2px 12px rgba(212, 175, 55, 0.35);
     }
 
+    .temp-banner {
+      margin-top: 8px;
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      opacity: 0.95;
+    }
+
     .form-title {
       display: inline-block;
       margin-top: 8px;
@@ -107,7 +114,6 @@
       color: #ffffff;
     }
 
-    /* أزرار التبويب الرئيسية */
     .tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -153,7 +159,6 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* حقول الإدخال */
     .field {
       margin-bottom: 16px;
     }
@@ -219,7 +224,6 @@
       transform: none;
     }
 
-    /* قسم الصوت */
     .voice-box {
       text-align: center;
       padding: 20px 12px;
@@ -264,7 +268,6 @@
       color: var(--gold-light);
     }
 
-    /* بطاقة النتيجة / الكليشة */
     .result-card {
       margin-top: 20px;
       padding: 20px 18px;
@@ -330,7 +333,6 @@
       cursor: pointer;
     }
 
-    /* الدائرة السرية */
     .secret-dot {
       position: fixed;
       bottom: 14px;
@@ -349,7 +351,6 @@
       background: rgba(212, 175, 55, 0.45);
     }
 
-    /* النافذة السرية */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -408,13 +409,14 @@
         </svg>
       </div>
       <div class="org-title">حركة العصائب - مجموعة المركز</div>
+      <div class="temp-banner">الرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي</div>
       <div class="form-title">استمارة العاطلين</div>
     </div>
 
     <div class="tabs">
-      <button class="tab-btn active" onclick="switchTab('manual', this)">📝 التقديم المباشر</button>
-      <button class="tab-btn" onclick="switchTab('voice', this)">🎙️ التسجيل الصوتي</button>
-      <button class="tab-btn" onclick="switchTab('status', this)">🔍 حالة الطلب</button>
+      <button type="button" class="tab-btn active" onclick="switchTab('manual', this)">📝 التقديم المباشر</button>
+      <button type="button" class="tab-btn" onclick="switchTab('voice', this)">🎙️ التسجيل الصوتي</button>
+      <button type="button" class="tab-btn" onclick="switchTab('status', this)">🔍 حالة الطلب</button>
     </div>
 
     <!-- 1. التقديم المباشر -->
@@ -426,12 +428,12 @@
       <form id="manualForm" onsubmit="submitManual(event)">
         <div class="field">
           <label>الاسم الرباعي واللقب *</label>
-          <input type="text" id="fullName" required placeholder="">
+          <input type="text" id="fullName" required placeholder="مثال: محمد علي كاظم مالك الخفاجي">
         </div>
 
         <div class="field">
           <label>اسم الأم الثلاثي *</label>
-          <input type="text" id="motherName" required placeholder="">
+          <input type="text" id="motherName" required placeholder="مثال: فاطمة حسن علي">
         </div>
 
         <div class="field">
@@ -485,7 +487,7 @@
     <div id="resultCard" class="result-card">
       <div id="resultBadge" class="result-badge"></div>
       <div id="klishaText" class="klisha-text"></div>
-      <button type="button" class="copy-btn" onclick="copyKlisha()">📋 نسخ الكليشة</button>
+      <button type="button" class="copy-btn" id="copyBtn" onclick="copyKlisha()">📋 نسخ الكليشة</button>
     </div>
   </div>
 
@@ -497,7 +499,7 @@
     <div class="secret-modal">
       <div class="modal-header">
         <h3>⚡ بوابة الإدارة السريعة (تحليل الكليشات)</h3>
-        <button class="close-btn" onclick="closeSecretModal()">&times;</button>
+        <button type="button" class="close-btn" onclick="closeSecretModal()">&times;</button>
       </div>
 
       <div class="field">
@@ -517,7 +519,16 @@
   <script>
     const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvVBFXzVmIwyWJW8b5biak8hi0qfA--KafebpPRsNf5jSeDWfKHQ8NnnpvQwUc4dYd/exec";
 
-    // التبديل بين التبويبات
+    async function postToScript(payload) {
+      const response = await fetch(SCRIPT_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      });
+      const text = await response.text();
+      return JSON.parse(text);
+    }
+
     function switchTab(tabName, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -535,16 +546,33 @@
       const card = document.getElementById('resultCard');
       const badge = document.getElementById('resultBadge');
       const text = document.getElementById('klishaText');
+      const copyBtn = document.getElementById('copyBtn');
 
       card.className = 'result-card show ' + type;
       badge.innerText = badgeText;
       text.innerText = messageText;
+      copyBtn.innerText = "📋 نسخ الكليشة";
     }
 
-    function copyKlisha() {
+    async function copyKlisha() {
       const text = document.getElementById('klishaText').innerText;
-      navigator.clipboard.writeText(text);
-      alert("تم نسخ الكليشة بنجاح.");
+      const copyBtn = document.getElementById('copyBtn');
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        }
+        copyBtn.innerText = "✅ تم النسخ";
+        setTimeout(() => { copyBtn.innerText = "📋 نسخ الكليشة"; }, 2000);
+      } catch (_) {
+        copyBtn.innerText = "📋 نسخ الكليشة";
+      }
     }
 
     // 1. إرسال الاستمارة اليدوية
@@ -556,39 +584,40 @@
       const address = document.getElementById('address').value.trim();
       const phone = document.getElementById('phone').value.trim();
 
+      if (!fullName || !motherName || !address || !phone) return;
+
       btn.disabled = true;
       btn.innerText = "جاري تثبيت الاستمارة...";
 
       try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "submit",
-            fullName,
-            motherName,
-            address,
-            phone
-          })
+        const data = await postToScript({
+          action: "submit",
+          fullName,
+          motherName,
+          address,
+          phone
         });
-        const data = await res.json();
 
         if (data.status === "success") {
           document.getElementById('manualForm').reset();
           showKlisha(
             "review",
             "⏳ تم التقديم - تحت المراجعة",
-            `حركة العصائب - مجموعة المركز
-
-الأخ العزيز: ${fullName}
-تم استلام استمارتك بنجاح وهي حالياً (تحت المراجعة والتدقيق) من قبل اللجنة المختصة.
-
-يرجى متابعة حالة الطلب من تبويب (حالة الطلب) باستخدام رقم هاتفك أو اسمك الكامل.`
+            `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nالأخ العزيز: ${fullName}\nتم استلام استمارتك بنجاح وهي حالياً (تحت المراجعة والتدقيق) من قبل اللجنة المختصة.\n\nيرجى متابعة حالة الطلب من تبويب (حالة الطلب) باستخدام رقم هاتفك أو اسمك الكامل.`
           );
         } else {
-          alert("حدث خطأ أثناء الإرسال: " + (data.message || ""));
+          showKlisha(
+            "review",
+            "⚠️ تنبيه الإرسال",
+            "تعذر إتمام الإرسال حالياً، يرجى المحاولة مرة أخرى."
+          );
         }
-      } catch (err) {
-        alert("تعذر الاتصال بالخادم، تأكد من الإنترنت.");
+      } catch (_) {
+        showKlisha(
+          "review",
+          "⚠️ تنبيه الاتصال",
+          "تعذر الاتصال بالخادم حالياً، يرجى التأكد من الإنترنت وإعادة المحاولة."
+        );
       } finally {
         btn.disabled = false;
         btn.innerText = "إرسال الاستمارة";
@@ -607,49 +636,52 @@
       recognition.interimResults = true;
 
       recognition.onresult = (event) => {
-        let finalTranscript = '';
+        let transcript = '';
         for (let i = 0; i < event.results.length; i++) {
-          finalTranscript += event.results[i][0].transcript;
+          transcript += event.results[i][0].transcript + ' ';
         }
-        document.getElementById('voiceTranscript').value = finalTranscript;
+        document.getElementById('voiceTranscript').value = transcript.trim();
       };
 
       recognition.onerror = () => {
-        stopRecordingUI();
-        document.getElementById('voiceStatus').innerText = "تعذر التقاط الصوت، تأكد من إذن الميكروفون.";
+        stopRecordingUI("تعذر التقاط الصوت، تأكد من السماح بالمايكروفون أو اكتب النص يدوياً.");
       };
 
       recognition.onend = () => {
-        if (isRecording) stopRecordingUI();
+        if (isRecording) stopRecordingUI("تم إيقاف التسجيل. راجع النص ثم اضغط إرسال.");
       };
     }
 
     function toggleVoice() {
       if (!recognition) {
-        alert("متصفحك لا يدعم الكتابة بالصوت، يرجى استخدام متصفح Google Chrome.");
+        document.getElementById('voiceStatus').innerText = "المتصفح لا يدعم الصوت تلقائياً، يمكنك كتابة الكلام مباشرة في الحقل أدناه.";
         return;
       }
       if (!isRecording) {
-        isRecording = true;
-        recognition.start();
-        document.getElementById('micBtn').classList.add('recording');
-        document.getElementById('voiceStatus').innerText = "جاري الاستماع... تحدث الآن بوضوح";
+        try {
+          isRecording = true;
+          recognition.start();
+          document.getElementById('micBtn').classList.add('recording');
+          document.getElementById('voiceStatus').innerText = "جاري الاستماع... تحدث الآن بوضوح";
+        } catch (_) {
+          stopRecordingUI("اضغط مرة أخرى لبدء التسجيل الصوتي.");
+        }
       } else {
         recognition.stop();
-        stopRecordingUI();
+        stopRecordingUI("تم إيقاف التسجيل. راجع النص ثم اضغط إرسال.");
       }
     }
 
-    function stopRecordingUI() {
+    function stopRecordingUI(msg) {
       isRecording = false;
       document.getElementById('micBtn').classList.remove('recording');
-      document.getElementById('voiceStatus').innerText = "تم إيقاف التسجيل. راجع النص ثم اضغط إرسال.";
+      document.getElementById('voiceStatus').innerText = msg || "اضغط على الميكروفون وابدأ بالتحدث";
     }
 
     async function submitVoiceText() {
       const transcript = document.getElementById('voiceTranscript').value.trim();
       if (!transcript) {
-        alert("يرجى تسجيل الصوت أو كتابة النص أولاً.");
+        document.getElementById('voiceStatus').innerText = "يرجى التحدث بالمايكروفون أو كتابة النص أولاً.";
         return;
       }
 
@@ -660,49 +692,49 @@
       const extracted = localExtractArabicInfo(transcript);
 
       try {
-        const res = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "submit",
-            fullName: extracted.fullName,
-            motherName: extracted.motherName,
-            address: extracted.address,
-            phone: extracted.phone
-          })
+        const data = await postToScript({
+          action: "submit",
+          fullName: extracted.fullName,
+          motherName: extracted.motherName,
+          address: extracted.address,
+          phone: extracted.phone
         });
-        const data = await res.json();
 
         if (data.status === "success") {
           document.getElementById('voiceTranscript').value = "";
+          document.getElementById('voiceStatus').innerText = "اضغط على الميكروفون وابدأ بالتحدث";
           showKlisha(
             "review",
             "⏳ تم التقديم الصوتي - تحت المراجعة",
-            `حركة العصائب - مجموعة المركز
-
-الأخ العزيز: ${extracted.fullName}
-تم تسجيل استمارتك عبر النظام الصوتي بنجاح وهي حالياً (تحت المراجعة والتدقيق).
-
-يمكنك التحقق من قبولها ورفعها لاحقاً من تبويب (حالة الطلب).`
+            `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nالأخ العزيز: ${extracted.fullName}\nتم تسجيل استمارتك عبر النظام الصوتي بنجاح وهي حالياً (تحت المراجعة والتدقيق).\n\nيمكنك التحقق من قبولها ورفعها لاحقاً من تبويب (حالة الطلب).`
+          );
+        } else {
+          showKlisha(
+            "review",
+            "⚠️ تنبيه الإرسال",
+            "تعذر حفظ التسجيل حالياً، يرجى المحاولة مرة أخرى."
           );
         }
-      } catch (err) {
-        alert("حدث خطأ أثناء إرسال التسجيل.");
+      } catch (_) {
+        showKlisha(
+          "review",
+          "⚠️ تنبيه الاتصال",
+          "تعذر الاتصال بالخادم حالياً، يرجى إعادة المحاولة."
+        );
       } finally {
         btn.disabled = false;
         btn.innerText = "تحليل الصوت وإرسال الاستمارة";
       }
     }
 
-    // استخراج ذكي محلي للنص الصوتي بدون الحاجة لمفتاح API للعامة
     function localExtractArabicInfo(text) {
       const clean = text.replace(/[،,.]/g, ' ').replace(/\s+/g, ' ').trim();
       const phoneMatch = clean.match(/(07\d{9}|7\d{9})/);
       const phone = phoneMatch ? phoneMatch[0] : "غير مذكور";
 
-      let withoutPhone = clean.replace(phone, '').trim();
+      let withoutPhone = phoneMatch ? clean.replace(phoneMatch[0], '').trim() : clean;
       let motherName = "غير محدد";
       let address = "غير محدد";
-      let fullName = withoutPhone;
 
       const motherRegex = /(?:اسم الام|اسم الأم|امه|أمه|والدته)\s+([^\s]+(?:\s+[^\s]+){1,2})/;
       const mMatch = withoutPhone.match(motherRegex);
@@ -718,15 +750,19 @@
         withoutPhone = withoutPhone.replace(aMatch[0], '').trim();
       }
 
-      fullName = withoutPhone.replace(/^(اسمي|الاسم|اني|انا)\s+/g, '').trim() || clean;
+      const fullName = withoutPhone.replace(/^(اسمي|الاسم|اني|انا)\s+/g, '').replace(/\s+/g, ' ').trim() || clean;
       return { fullName, motherName, address, phone };
     }
 
-    // 3. الاستعلام عن حالة الطلب (تحت المعالجة / تم القبول والرفع)
+    // 3. الاستعلام عن حالة الطلب عبر POST لتجاوز قيود المتصفح
     async function checkStatus() {
       const query = document.getElementById('searchQuery').value.trim();
       if (!query) {
-        alert("يرجى إدخال رقم الهاتف أو الاسم الرباعي.");
+        showKlisha(
+          "review",
+          "⚠️ يرجى إدخال البيانات",
+          "اكتب رقم الهاتف أو الاسم الرباعي في حقل البحث ثم اضغط استعلام عن الحالة."
+        );
         return;
       }
 
@@ -735,31 +771,20 @@
       btn.innerText = "جاري البحث في السجل...";
 
       try {
-        const res = await fetch(`${SCRIPT_URL}?action=check&q=${encodeURIComponent(query)}`);
-        const data = await res.json();
+        const data = await postToScript({ action: "check", q: query });
 
         if (data.status === "found") {
           if (data.approved) {
             showKlisha(
               "approved",
               "✅ تم القبول والرفع بنجاح",
-              `حركة العصائب - مجموعة المركز
-
-تهانينا للأخ العزيز: (${data.fullName})
-تم تدقيق معلوماتك بالكامل وإكمال جميع المتطلبات، وتم القبول والرفع رسمياً ضمن قوائم العاطلين.
-
-نسأل الله لكم التوفيق والسداد.`
+              `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nتهانينا للأخ العزيز: (${data.fullName})\nتم تدقيق معلوماتك بالكامل وإكمال جميع المتطلبات، وتم القبول والرفع رسمياً ضمن قوائم العاطلين.\n\nنسأل الله لكم التوفيق والسداد.`
             );
           } else {
             showKlisha(
               "review",
               "⏳ قيد التدقيق والمراجعة",
-              `حركة العصائب - مجموعة المركز
-
-الأخ العزيز: (${data.fullName})
-استمارتك مسجلة لدينا وحالتها حالياً: (${data.note || "تحت المعالجة"}).
-
-يرجى معاودة التحقق لاحقاً لحين إتمام التدقيق.`
+              `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nالأخ العزيز: (${data.fullName})\nاستمارتك مسجلة لدينا وحالتها حالياً: (${data.note || "تحت المعالجة"}).\n\nيرجى معاودة التحقق لاحقاً لحين إتمام التدقيق.`
             );
           }
         } else {
@@ -769,8 +794,12 @@
             "لم يتم العثور على استمارة مطابقة للاسم أو الرقم المدخل. تأكد من كتابة الرقم بشكل صحيح أو قم بالتقديم من تبويب (التقديم المباشر)."
           );
         }
-      } catch (err) {
-        alert("تعذر الاستعلام حالياً، يرجى المحاولة بعد قليل.");
+      } catch (_) {
+        showKlisha(
+          "review",
+          "⚠️ تعذر الاستعلام حالياً",
+          "حدثت مشكلة مؤقتة أثناء جلب النتيجة من السجل، يرجى المحاولة بعد قليل."
+        );
       } finally {
         btn.disabled = false;
         btn.innerText = "استعلام عن الحالة";
@@ -802,14 +831,7 @@
       const apiKey = document.getElementById('geminiKeyInput').value.trim();
       const msg = document.getElementById('secretMessage').value.trim();
 
-      if (!apiKey) {
-        alert("يرجى إدخال مفتاح Gemini API.");
-        return;
-      }
-      if (!msg) {
-        alert("يرجى لصق الكليشة أولاً.");
-        return;
-      }
+      if (!apiKey || !msg) return;
 
       localStorage.setItem('gemini_admin_key', apiKey);
       const btn = document.getElementById('secretSendBtn');
@@ -821,28 +843,27 @@
 النص: ${msg}`;
 
       try {
-        const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+        const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
         });
         const aiData = await aiRes.json();
-        let raw = aiData.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(raw);
+        const rawText = aiData && aiData.candidates && aiData.candidates[0] && aiData.candidates[0].content && aiData.candidates[0].content.parts && aiData.candidates[0].content.parts[0]
+          ? aiData.candidates[0].content.parts[0].text
+          : "";
+        const cleaned = rawText.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
 
         btn.innerText = "جاري الترحيل إلى الشيت...";
 
-        const sheetRes = await fetch(SCRIPT_URL, {
-          method: "POST",
-          body: JSON.stringify({
-            action: "submit",
-            fullName: parsed.fullName || "",
-            motherName: parsed.motherName || "",
-            address: parsed.address || "",
-            phone: parsed.phone || ""
-          })
+        const sheetData = await postToScript({
+          action: "submit",
+          fullName: parsed.fullName || "",
+          motherName: parsed.motherName || "",
+          address: parsed.address || "",
+          phone: parsed.phone || ""
         });
-        const sheetData = await sheetRes.json();
 
         if (sheetData.status === "success") {
           document.getElementById('secretMessage').value = "";
@@ -850,17 +871,15 @@
           showKlisha(
             "review",
             "✅ تم التحليل والترحيل للشيت",
-            `حركة العصائب - مجموعة المركز
-
-تم استخراج البيانات وإضافتها للسجل بحالة (تحت المعالجة):
-• الاسم: ${parsed.fullName}
-• اسم الأم: ${parsed.motherName}
-• السكن: ${parsed.address}
-• الهاتف: ${parsed.phone}`
+            `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nتم استخراج البيانات وإضافتها للسجل بحالة (تحت المعالجة):\n• الاسم: ${parsed.fullName}\n• اسم الأم: ${parsed.motherName}\n• السكن: ${parsed.address}\n• الهاتف: ${parsed.phone}`
           );
         }
-      } catch (err) {
-        alert("حدث خطأ أثناء التحليل: " + err.message);
+      } catch (_) {
+        showKlisha(
+          "review",
+          "⚠️ تعذر تحليل الكليشة",
+          "تأكد من صحة مفتاح Gemini API وصياغة الكليشة ثم أعد المحاولة."
+        );
       } finally {
         btn.disabled = false;
         btn.innerText = "تحليل ذكي وترحيل للشيت";
