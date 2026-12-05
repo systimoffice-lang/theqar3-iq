@@ -96,7 +96,7 @@
 
     .temp-banner {
       margin-top: 8px;
-      font-size: 0.92rem;
+      font-size: 0.94rem;
       font-weight: 700;
       color: var(--gold-light);
       opacity: 0.95;
@@ -529,6 +529,37 @@
       return JSON.parse(text);
     }
 
+    function queryScriptJsonp(query) {
+      return new Promise((resolve, reject) => {
+        const cbName = "asaibCb_" + Date.now() + "_" + Math.floor(Math.random() * 100000);
+        const script = document.createElement("script");
+        const timer = setTimeout(() => {
+          cleanup();
+          reject(new Error("timeout"));
+        }, 12000);
+
+        function cleanup() {
+          clearTimeout(timer);
+          if (script.parentNode) script.parentNode.removeChild(script);
+          try { delete window[cbName]; } catch (_) { window[cbName] = undefined; }
+        }
+
+        window[cbName] = (data) => {
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          cleanup();
+          reject(new Error("load_error"));
+        };
+
+        const sep = SCRIPT_URL.includes("?") ? "&" : "?";
+        script.src = `${SCRIPT_URL}${sep}action=check&q=${encodeURIComponent(query)}&callback=${cbName}`;
+        document.body.appendChild(script);
+      });
+    }
+
     function switchTab(tabName, btn) {
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
       document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
@@ -754,7 +785,7 @@
       return { fullName, motherName, address, phone };
     }
 
-    // 3. الاستعلام عن حالة الطلب عبر POST لتجاوز قيود المتصفح
+    // 3. الاستعلام عن حالة الطلب (JSONP)
     async function checkStatus() {
       const query = document.getElementById('searchQuery').value.trim();
       if (!query) {
@@ -771,9 +802,9 @@
       btn.innerText = "جاري البحث في السجل...";
 
       try {
-        const data = await postToScript({ action: "check", q: query });
+        const data = await queryScriptJsonp(query);
 
-        if (data.status === "found") {
+        if (data && data.status === "found") {
           if (data.approved) {
             showKlisha(
               "approved",
