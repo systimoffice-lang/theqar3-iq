@@ -641,18 +641,10 @@
             `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nالأخ العزيز: ${fullName}\nتم استلام استمارتك بنجاح وهي حالياً (تحت المراجعة والتدقيق) من قبل اللجنة المختصة.\n\nيرجى متابعة حالة الطلب من تبويب (حالة الطلب) باستخدام رقم هاتفك أو اسمك الكامل.`
           );
         } else {
-          showKlisha(
-            "review",
-            "⚠️ تنبيه الإرسال",
-            "تعذر إتمام الإرسال حالياً، يرجى المحاولة مرة أخرى."
-          );
+          showKlisha("review", "⚠️ تنبيه الإرسال", "تعذر إتمام الإرسال حالياً، يرجى المحاولة مرة أخرى.");
         }
       } catch (_) {
-        showKlisha(
-          "review",
-          "⚠️ تنبيه الاتصال",
-          "تعذر الاتصال بالخادم حالياً، يرجى التأكد من الإنترنت وإعادة المحاولة."
-        );
+        showKlisha("review", "⚠️ تنبيه الاتصال", "تعذر الاتصال بالخادم حالياً، يرجى التأكد من الإنترنت وإعادة المحاولة.");
       } finally {
         btn.disabled = false;
         btn.innerText = "إرسال الاستمارة";
@@ -724,7 +716,7 @@
       btn.disabled = true;
       btn.innerText = "جاري تنظيم البيانات وإرسالها...";
 
-      const extracted = localExtractArabicInfo(transcript);
+      const extracted = smartParseArabicKlisha(transcript);
 
       try {
         const data = await postToScript({
@@ -744,18 +736,10 @@
             `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nالأخ العزيز: ${extracted.fullName}\nتم تسجيل استمارتك عبر النظام الصوتي بنجاح وهي حالياً (تحت المراجعة والتدقيق).\n\nيمكنك التحقق من قبولها ورفعها لاحقاً من تبويب (حالة الطلب).`
           );
         } else {
-          showKlisha(
-            "review",
-            "⚠️ تنبيه الإرسال",
-            "تعذر حفظ التسجيل حالياً، يرجى المحاولة مرة أخرى."
-          );
+          showKlisha("review", "⚠️ تنبيه الإرسال", "تعذر حفظ التسجيل حالياً، يرجى المحاولة مرة أخرى.");
         }
       } catch (_) {
-        showKlisha(
-          "review",
-          "⚠️ تنبيه الاتصال",
-          "تعذر الاتصال بالخادم حالياً، يرجى إعادة المحاولة."
-        );
+        showKlisha("review", "⚠️ تنبيه الاتصال", "تعذر الاتصال بالخادم حالياً، يرجى إعادة المحاولة.");
       } finally {
         btn.disabled = false;
         btn.innerText = "تحليل الصوت وإرسال الاستمارة";
@@ -764,46 +748,69 @@
 
     function normalizeArabicDigits(str) {
       const arabicNums = "٠١٢٣٤٥٦٧٨٩";
-      return str.replace(/[٠-٩]/g, d => String(arabicNums.indexOf(d)));
+      return String(str || "").replace(/[٠-٩]/g, d => String(arabicNums.indexOf(d)));
     }
 
-    function localExtractArabicInfo(text) {
-      const normalized = normalizeArabicDigits(text);
-      const clean = normalized.replace(/[،,.]/g, ' ').replace(/\s+/g, ' ').trim();
-      const phoneMatch = clean.match(/(07\d{9}|7\d{9})/);
-      const phone = phoneMatch ? phoneMatch[0] : "غير مذكور";
+    // تقسيم الكليشة إلى 4 حقول مستقلة تماماً (الاسم، الأم، السكن، الهاتف)
+    function smartParseArabicKlisha(rawText) {
+      let text = normalizeArabicDigits(rawText)
+        .replace(/[،,.؛:：\-–|]+/g, " ")
+        .replace(/\r?\n+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
 
-      let withoutPhone = phoneMatch ? clean.replace(phoneMatch[0], '').trim() : clean;
+      // 1. استخراج رقم الهاتف وحذفه من النص لكي لا يختلط بباقي الحقول
+      let phone = "غير مذكور";
+      const phoneMatch = text.match(/(?:\b0?7\d{9}\b|\b7\d{9}\b)/);
+      if (phoneMatch) {
+        phone = phoneMatch[0];
+        text = text.replace(phoneMatch[0], " ").replace(/\s+/g, " ").trim();
+      }
+      // إزالة كلمات مثل (رقم الهاتف / الرقم / تلفون)
+      text = text.replace(/\b(?:رقم\s*الهاتف|رقم\s*التلفون|رقم\s*الموبايل|الرقم|رقم|هاتف|تلفون)\b/gi, " ").replace(/\s+/g, " ").trim();
+
+      // 2. استخراج اسم الأم (كل ما يأتي بعد اسم الأم/الأم/امه/أمه وحتى كلمة السكن/العنوان/الزوجة/منطقة/حي)
       let motherName = "غير محدد";
-      let address = "غير محدد";
-
-      const motherRegex = /(?:اسم الام|اسم الأم|امه|أمه|والدته)\s+([^\s]+(?:\s+[^\s]+){1,2})/;
-      const mMatch = withoutPhone.match(motherRegex);
-      if (mMatch) {
+      const motherPattern = /(?:اسم\s*الام\s*الثلاثي|اسم\s*الأم\s*الثلاثي|اسم\s*الام|اسم\s*الأم|اسم\s*ام|اسم\s*أم|الام|الأم|امه|أمه|والدته)\s+(.+?)(?=\s+(?:اسم\s*الزوجة|الزوجة|السكن|العنوان|عنوان\s*السكن|ساكن|منطقة|حي|قضاء|ناحية|الناصرية|ذي\s*قار)|$)/i;
+      const mMatch = text.match(motherPattern);
+      if (mMatch && mMatch[1]) {
         motherName = mMatch[1].trim();
-        withoutPhone = withoutPhone.replace(mMatch[0], '').trim();
+        text = text.replace(mMatch[0], " ").replace(/\s+/g, " ").trim();
       }
 
-      const addrRegex = /(?:السكن|ساكن|عنوان|العنوان|منطقة|حي)\s+([^\s]+(?:\s+[^\s]+){0,3})/;
-      const aMatch = withoutPhone.match(addrRegex);
-      if (aMatch) {
+      // حذف أي ذكر لاسم الزوجة حتى لا يدخل في الاسم أو السكن
+      text = text.replace(/(?:اسم\s*الزوجة|الزوجة)\s+(.+?)(?=\s+(?:السكن|العنوان|عنوان\s*السكن|ساكن|منطقة|حي|قضاء|ناحية)|$)/i, " ").replace(/\s+/g, " ").trim();
+
+      // 3. استخراج السكن
+      let address = "غير محدد";
+      const addrPattern = /(?:عنوان\s*السكن|السكن|العنوان|ساكن|منطقة|حي|قضاء|ناحية)\s+(.+?)(?=$)/i;
+      const aMatch = text.match(addrPattern);
+      if (aMatch && aMatch[1]) {
         address = aMatch[1].trim();
-        withoutPhone = withoutPhone.replace(aMatch[0], '').trim();
+        text = text.replace(aMatch[0], " ").replace(/\s+/g, " ").trim();
       }
 
-      const fullName = withoutPhone.replace(/^(اسمي|الاسم|اني|انا)\s+/g, '').replace(/\s+/g, ' ').trim() || clean;
-      return { fullName, motherName, address, phone };
+      // 4. استخراج الاسم الرباعي واللقب من المتبقي
+      let fullName = text
+        .replace(/^(?:الاسم\s*الرباعي\s*واللقب|الاسم\s*الرباعي|اسم\s*المتقدم|الاسم|اسم|اسمي|اني|انا)\s+/i, "")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      if (!fullName) fullName = "غير محدد";
+
+      return {
+        fullName: fullName.slice(0, 120),
+        motherName: motherName.slice(0, 100),
+        address: address.slice(0, 120),
+        phone: phone.slice(0, 20)
+      };
     }
 
     // 3. الاستعلام عن حالة الطلب (JSONP)
     async function checkStatus() {
       const query = normalizeArabicDigits(document.getElementById('searchQuery').value.trim());
       if (!query) {
-        showKlisha(
-          "review",
-          "⚠️ يرجى إدخال البيانات",
-          "اكتب رقم الهاتف أو الاسم الرباعي في حقل البحث ثم اضغط استعلام عن الحالة."
-        );
+        showKlisha("review", "⚠️ يرجى إدخال البيانات", "اكتب رقم الهاتف أو الاسم الرباعي في حقل البحث ثم اضغط استعلام عن الحالة.");
         return;
       }
 
@@ -836,11 +843,7 @@
           );
         }
       } catch (_) {
-        showKlisha(
-          "review",
-          "⚠️ تعذر الاستعلام حالياً",
-          "حدثت مشكلة مؤقتة أثناء جلب النتيجة من السجل، يرجى المحاولة بعد قليل."
-        );
+        showKlisha("review", "⚠️ تعذر الاستعلام حالياً", "حدثت مشكلة مؤقتة أثناء جلب النتيجة من السجل، يرجى المحاولة بعد قليل.");
       } finally {
         btn.disabled = false;
         btn.innerText = "استعلام عن الحالة";
@@ -866,51 +869,6 @@
 
     function closeSecretModal() {
       document.getElementById('secretModal').classList.remove('open');
-    }
-
-    function smartParseArabicKlisha(rawText) {
-      const normalized = normalizeArabicDigits(rawText);
-      const lines = normalized
-        .split(/\r?\n/)
-        .map(l => l.trim())
-        .filter(Boolean);
-
-      let fullName = "";
-      let motherName = "";
-      let address = "";
-      let phone = "";
-
-      for (const line of lines) {
-        const cleanLine = line.replace(/[:：\-–]/g, " ").replace(/\s+/g, " ").trim();
-
-        const phoneMatch = cleanLine.match(/(07\d{9}|7\d{9})/);
-        if (phoneMatch && !phone) {
-          phone = phoneMatch[0];
-        }
-
-        if (/^(?:الاسم|اسم المتقدم|الاسم الرباعي(?:\s+واللقب)?)\b/i.test(cleanLine)) {
-          fullName = cleanLine.replace(/^(?:الاسم الرباعي واللقب|الاسم الرباعي|اسم المتقدم|الاسم)\s*/i, "").trim();
-        } else if (/^(?:اسم الام|اسم الأم|الام|الأم|امه|أمه|والدته)\b/i.test(cleanLine)) {
-          motherName = cleanLine.replace(/^(?:اسم الام الثلاثي|اسم الأم الثلاثي|اسم الام|اسم الأم|الام|الأم|امه|أمه|والدته)\s*/i, "").trim();
-        } else if (/^(?:السكن|العنوان|عنوان السكن|المنطقة|الحي)\b/i.test(cleanLine)) {
-          address = cleanLine.replace(/^(?:عنوان السكن|السكن|العنوان|المنطقة|الحي)\s*/i, "").trim();
-        }
-      }
-
-      if (!fullName || !motherName || !phone) {
-        const fallback = localExtractArabicInfo(normalized);
-        if (!fullName) fullName = fallback.fullName;
-        if (!motherName) motherName = fallback.motherName;
-        if (!address) address = fallback.address;
-        if (!phone) phone = fallback.phone;
-      }
-
-      return {
-        fullName: fullName || "غير محدد",
-        motherName: motherName || "غير محدد",
-        address: address || "غير محدد",
-        phone: phone || "غير مذكور"
-      };
     }
 
     async function processSecretMessage() {
@@ -947,7 +905,7 @@
         }
       }
 
-      if (!parsed) {
+      if (!parsed || !parsed.fullName) {
         parsed = smartParseArabicKlisha(msg);
       }
 
@@ -955,10 +913,10 @@
         btn.innerText = "جاري الترحيل إلى الشيت...";
         const sheetData = await postToScript({
           action: "submit",
-          fullName: parsed.fullName,
-          motherName: parsed.motherName,
-          address: parsed.address,
-          phone: parsed.phone
+          fullName: parsed.fullName || "غير محدد",
+          motherName: parsed.motherName || "غير محدد",
+          address: parsed.address || "غير محدد",
+          phone: parsed.phone || "غير مذكور"
         });
 
         if (sheetData && sheetData.status === "success") {
@@ -971,19 +929,11 @@
           );
         } else {
           closeSecretModal();
-          showKlisha(
-            "review",
-            "⚠️ تعذر الحفظ في الشيت",
-            "تم تحليل البيانات لكن لم يؤكد الشيت الحفظ. تأكد من تحديث نشر Apps Script."
-          );
+          showKlisha("review", "⚠️ تعذر الحفظ في الشيت", "تم تحليل البيانات لكن لم يؤكد الشيت الحفظ. تأكد من تحديث نشر Apps Script.");
         }
       } catch (_) {
         closeSecretModal();
-        showKlisha(
-          "review",
-          "⚠️ خطأ في الاتصال بالشيت",
-          "تعذر الاتصال بـ Google Sheets أثناء الترحيل، تأكد من الإنترنت وأعد المحاولة."
-        );
+        showKlisha("review", "⚠️ خطأ في الاتصال بالشيت", "تعذر الاتصال بـ Google Sheets أثناء الترحيل، تأكد من الإنترنت وأعد المحاولة.");
       } finally {
         btn.disabled = false;
         btn.innerText = "تحليل ذكي وترحيل للشيت";
