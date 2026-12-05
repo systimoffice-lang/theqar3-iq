@@ -1,0 +1,871 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>حركة العصائب - مجموعة المركز | استمارة العاطلين</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #04150f;
+      --bg-card: #08241a;
+      --bg-input: #051912;
+      --gold-primary: #d4af37;
+      --gold-light: #f3d778;
+      --gold-dark: #9e7e1f;
+      --text-main: #f8f5ec;
+      --text-muted: #b8c4be;
+      --danger: #e05252;
+      --success: #2ecc71;
+      --border-gold: rgba(212, 175, 55, 0.38);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: radial-gradient(circle at top, #0c3325 0%, var(--bg-deep) 65%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 24px 14px 70px;
+      line-height: 1.7;
+    }
+
+    .royal-frame {
+      max-width: 720px;
+      margin: 0 auto;
+      background: linear-gradient(165deg, rgba(10, 42, 31, 0.96), rgba(4, 21, 15, 0.98));
+      border: 2px solid var(--gold-primary);
+      border-radius: 20px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.75), inset 0 0 25px rgba(212, 175, 55, 0.12);
+      position: relative;
+      overflow: hidden;
+      padding: 28px 22px 34px;
+    }
+
+    .royal-frame::before {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      border-radius: 14px;
+      pointer-events: none;
+    }
+
+    /* الترويسة الملكية */
+    .header {
+      text-align: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-gold);
+      margin-bottom: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .emblem {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 12px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-primary);
+      background: radial-gradient(circle, rgba(212, 175, 55, 0.2), transparent 70%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 20px rgba(212, 175, 55, 0.25);
+    }
+
+    .emblem svg {
+      width: 36px;
+      height: 36px;
+      fill: var(--gold-light);
+    }
+
+    .org-title {
+      font-family: 'Amiri', serif;
+      font-size: 1.95rem;
+      color: var(--gold-light);
+      letter-spacing: 0.5px;
+      text-shadow: 0 2px 12px rgba(212, 175, 55, 0.35);
+    }
+
+    .form-title {
+      display: inline-block;
+      margin-top: 8px;
+      padding: 4px 24px;
+      background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.18), transparent);
+      border-top: 1px solid var(--border-gold);
+      border-bottom: 1px solid var(--border-gold);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    /* أزرار التبويب الرئيسية */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 22px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tab-btn {
+      background: rgba(5, 25, 18, 0.85);
+      border: 1px solid var(--border-gold);
+      color: var(--text-muted);
+      padding: 11px 8px;
+      border-radius: 12px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tab-btn.active {
+      background: linear-gradient(135deg, var(--gold-primary), var(--gold-dark));
+      color: #051610;
+      border-color: var(--gold-light);
+      box-shadow: 0 6px 18px rgba(212, 175, 55, 0.3);
+    }
+
+    .panel {
+      display: none;
+      position: relative;
+      z-index: 1;
+    }
+
+    .panel.active {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* حقول الإدخال */
+    .field {
+      margin-bottom: 16px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      margin-bottom: 6px;
+    }
+
+    .field input, .field textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border-gold);
+      border-radius: 12px;
+      padding: 13px 15px;
+      color: var(--text-main);
+      font-family: 'Cairo', sans-serif;
+      font-size: 1rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .field input:focus, .field textarea:focus {
+      outline: none;
+      border-color: var(--gold-light);
+      box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+    }
+
+    .hint-box {
+      background: rgba(212, 175, 55, 0.08);
+      border-right: 3px solid var(--gold-primary);
+      padding: 10px 14px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      color: var(--text-muted);
+      margin-bottom: 18px;
+    }
+
+    .btn-royal {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--gold-light), var(--gold-primary), var(--gold-dark));
+      color: #04150f;
+      font-family: 'Cairo', sans-serif;
+      font-size: 1.08rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(212, 175, 55, 0.28);
+      transition: transform 0.15s ease, opacity 0.2s;
+    }
+
+    .btn-royal:hover {
+      transform: translateY(-1px);
+    }
+
+    .btn-royal:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* قسم الصوت */
+    .voice-box {
+      text-align: center;
+      padding: 20px 12px;
+      background: rgba(5, 25, 18, 0.7);
+      border: 1px dashed var(--border-gold);
+      border-radius: 16px;
+      margin-bottom: 18px;
+    }
+
+    .mic-btn {
+      width: 84px;
+      height: 84px;
+      border-radius: 50%;
+      border: 2px solid var(--gold-light);
+      background: radial-gradient(circle, var(--gold-primary), var(--gold-dark));
+      color: #04150f;
+      font-size: 2rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 25px rgba(212, 175, 55, 0.35);
+      transition: all 0.25s ease;
+    }
+
+    .mic-btn.recording {
+      background: radial-gradient(circle, #ff5e5e, #b81d1d);
+      border-color: #ffb3b3;
+      color: #fff;
+      animation: pulse 1.2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(224, 82, 82, 0.6); }
+      70% { box-shadow: 0 0 0 18px rgba(224, 82, 82, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(224, 82, 82, 0); }
+    }
+
+    .voice-status {
+      margin-top: 12px;
+      font-weight: 700;
+      color: var(--gold-light);
+    }
+
+    /* بطاقة النتيجة / الكليشة */
+    .result-card {
+      margin-top: 20px;
+      padding: 20px 18px;
+      border-radius: 14px;
+      border: 1.5px solid var(--gold-primary);
+      background: linear-gradient(145deg, rgba(12, 48, 35, 0.95), rgba(5, 22, 16, 0.98));
+      display: none;
+      position: relative;
+      z-index: 1;
+    }
+
+    .result-card.show {
+      display: block;
+      animation: fadeIn 0.35s ease;
+    }
+
+    .result-card.approved {
+      border-color: #2ecc71;
+      box-shadow: 0 0 25px rgba(46, 204, 113, 0.18);
+    }
+
+    .result-card.review {
+      border-color: var(--gold-primary);
+    }
+
+    .result-badge {
+      display: inline-block;
+      padding: 4px 14px;
+      border-radius: 20px;
+      font-size: 0.85rem;
+      font-weight: 800;
+      margin-bottom: 10px;
+    }
+
+    .approved .result-badge {
+      background: rgba(46, 204, 113, 0.18);
+      color: #58f296;
+      border: 1px solid #2ecc71;
+    }
+
+    .review .result-badge {
+      background: rgba(212, 175, 55, 0.18);
+      color: var(--gold-light);
+      border: 1px solid var(--gold-primary);
+    }
+
+    .klisha-text {
+      font-size: 1.02rem;
+      color: #ffffff;
+      white-space: pre-line;
+      line-height: 1.85;
+    }
+
+    .copy-btn {
+      margin-top: 12px;
+      background: transparent;
+      border: 1px solid var(--gold-primary);
+      color: var(--gold-light);
+      padding: 7px 16px;
+      border-radius: 8px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+
+    /* الدائرة السرية */
+    .secret-dot {
+      position: fixed;
+      bottom: 14px;
+      left: 14px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: rgba(212, 175, 55, 0.14);
+      border: 1px solid rgba(212, 175, 55, 0.25);
+      cursor: pointer;
+      z-index: 999;
+      transition: background 0.2s;
+    }
+
+    .secret-dot:active {
+      background: rgba(212, 175, 55, 0.45);
+    }
+
+    /* النافذة السرية */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .secret-modal {
+      width: 100%;
+      max-width: 560px;
+      background: #072017;
+      border: 2px solid var(--gold-primary);
+      border-radius: 18px;
+      padding: 22px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid var(--border-gold);
+      padding-bottom: 10px;
+      margin-bottom: 14px;
+    }
+
+    .modal-header h3 {
+      color: var(--gold-light);
+      font-size: 1.15rem;
+    }
+
+    .close-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.5rem;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="royal-frame">
+    <div class="header">
+      <div class="emblem" aria-hidden="true">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 2L14.8 8.2L21.5 9L16.5 13.6L17.8 20.3L12 17L6.2 20.3L7.5 13.6L2.5 9L9.2 8.2L12 2Z"/>
+        </svg>
+      </div>
+      <div class="org-title">حركة العصائب - مجموعة المركز</div>
+      <div class="form-title">استمارة العاطلين</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab('manual', this)">📝 التقديم المباشر</button>
+      <button class="tab-btn" onclick="switchTab('voice', this)">🎙️ التسجيل الصوتي</button>
+      <button class="tab-btn" onclick="switchTab('status', this)">🔍 حالة الطلب</button>
+    </div>
+
+    <!-- 1. التقديم المباشر -->
+    <div id="panel-manual" class="panel active">
+      <div class="hint-box">
+        يرجى كتابة المعلومات بدقة. سيتم إدراج طلبك فوراً في سجل المراجعة ووضع حالته <strong>(تحت المعالجة)</strong> لحين التدقيق.
+      </div>
+
+      <form id="manualForm" onsubmit="submitManual(event)">
+        <div class="field">
+          <label>الاسم الرباعي واللقب *</label>
+          <input type="text" id="fullName" required placeholder="">
+        </div>
+
+        <div class="field">
+          <label>اسم الأم الثلاثي *</label>
+          <input type="text" id="motherName" required placeholder="">
+        </div>
+
+        <div class="field">
+          <label>السكن (القضاء / الحي) *</label>
+          <input type="text" id="address" required placeholder="مثال: الناصرية - حي سومر">
+        </div>
+
+        <div class="field">
+          <label>رقم الهاتف *</label>
+          <input type="tel" id="phone" required placeholder="078XXXXXXXX" dir="ltr" style="text-align:right;">
+        </div>
+
+        <button type="submit" class="btn-royal" id="manualBtn">إرسال الاستمارة</button>
+      </form>
+    </div>
+
+    <!-- 2. التسجيل الصوتي -->
+    <div id="panel-voice" class="panel">
+      <div class="hint-box">
+        مخصص لمن لا يجيد القراءة والكتابة: اضغط على الميكروفون واذكر <strong>(اسمك الرباعي واللقب، اسم الأم الثلاثي، السكن، ورقم الهاتف)</strong> وسيقوم النظام بكتابتها تلقائياً.
+      </div>
+
+      <div class="voice-box">
+        <button type="button" class="mic-btn" id="micBtn" onclick="toggleVoice()">🎙️</button>
+        <div class="voice-status" id="voiceStatus">اضغط على الميكروفون وابدأ بالتحدث</div>
+      </div>
+
+      <div class="field">
+        <label>النص الملتقط من الصوت (يمكنك التعديل عليه قبل الإرسال)</label>
+        <textarea id="voiceTranscript" rows="3" placeholder="سيظهر كلام المواطن هنا تلقائياً..."></textarea>
+      </div>
+
+      <button type="button" class="btn-royal" id="voiceSubmitBtn" onclick="submitVoiceText()">تحليل الصوت وإرسال الاستمارة</button>
+    </div>
+
+    <!-- 3. الاستعلام عن حالة الطلب -->
+    <div id="panel-status" class="panel">
+      <div class="hint-box">
+        أدخل رقم الهاتف أو الاسم الرباعي للتحقق من حالة استمارتك. عند إكمال التدقيق وتفريغ حقل النقوصات سيظهر لك إشعار القبول والرفع تلقائياً.
+      </div>
+
+      <div class="field">
+        <label>رقم الهاتف أو الاسم الرباعي</label>
+        <input type="text" id="searchQuery" placeholder="اكتب رقم الهاتف أو الاسم الكامل...">
+      </div>
+
+      <button type="button" class="btn-royal" id="searchBtn" onclick="checkStatus()">استعلام عن الحالة</button>
+    </div>
+
+    <!-- بطاقة عرض الكليشة والنتيجة -->
+    <div id="resultCard" class="result-card">
+      <div id="resultBadge" class="result-badge"></div>
+      <div id="klishaText" class="klisha-text"></div>
+      <button type="button" class="copy-btn" onclick="copyKlisha()">📋 نسخ الكليشة</button>
+    </div>
+  </div>
+
+  <!-- الدائرة السرية (5 ضغطات متتالية) -->
+  <div class="secret-dot" id="secretDot" title=""></div>
+
+  <!-- نافذة الذكاء الاصطناعي السرية -->
+  <div class="modal-backdrop" id="secretModal">
+    <div class="secret-modal">
+      <div class="modal-header">
+        <h3>⚡ بوابة الإدارة السريعة (تحليل الكليشات)</h3>
+        <button class="close-btn" onclick="closeSecretModal()">&times;</button>
+      </div>
+
+      <div class="field">
+        <label>مفتاح Gemini API (يُحفظ في متصفحك فقط)</label>
+        <input type="password" id="geminiKeyInput" placeholder="AIzaSy...">
+      </div>
+
+      <div class="field">
+        <label>الصق الكليشة أو الرسالة هنا (مهما كانت غير مرتبة)</label>
+        <textarea id="secretMessage" rows="5" placeholder="مثال: السلام عليكم هذا الاخ سجاد مهدي داود سلمان الخفاجي امه حسنه عوده حسين ساكن حي الرافدين رقمه 07872780893"></textarea>
+      </div>
+
+      <button type="button" class="btn-royal" id="secretSendBtn" onclick="processSecretMessage()">تحليل ذكي وترحيل للشيت</button>
+    </div>
+  </div>
+
+  <script>
+    const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyvVBFXzVmIwyWJW8b5biak8hi0qfA--KafebpPRsNf5jSeDWfKHQ8NnnpvQwUc4dYd/exec";
+
+    // التبديل بين التبويبات
+    function switchTab(tabName, btn) {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + tabName).classList.add('active');
+      hideResult();
+    }
+
+    function hideResult() {
+      const card = document.getElementById('resultCard');
+      card.className = 'result-card';
+    }
+
+    function showKlisha(type, badgeText, messageText) {
+      const card = document.getElementById('resultCard');
+      const badge = document.getElementById('resultBadge');
+      const text = document.getElementById('klishaText');
+
+      card.className = 'result-card show ' + type;
+      badge.innerText = badgeText;
+      text.innerText = messageText;
+    }
+
+    function copyKlisha() {
+      const text = document.getElementById('klishaText').innerText;
+      navigator.clipboard.writeText(text);
+      alert("تم نسخ الكليشة بنجاح.");
+    }
+
+    // 1. إرسال الاستمارة اليدوية
+    async function submitManual(e) {
+      e.preventDefault();
+      const btn = document.getElementById('manualBtn');
+      const fullName = document.getElementById('fullName').value.trim();
+      const motherName = document.getElementById('motherName').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+
+      btn.disabled = true;
+      btn.innerText = "جاري تثبيت الاستمارة...";
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "submit",
+            fullName,
+            motherName,
+            address,
+            phone
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          document.getElementById('manualForm').reset();
+          showKlisha(
+            "review",
+            "⏳ تم التقديم - تحت المراجعة",
+            `حركة العصائب - مجموعة المركز
+
+الأخ العزيز: ${fullName}
+تم استلام استمارتك بنجاح وهي حالياً (تحت المراجعة والتدقيق) من قبل اللجنة المختصة.
+
+يرجى متابعة حالة الطلب من تبويب (حالة الطلب) باستخدام رقم هاتفك أو اسمك الكامل.`
+          );
+        } else {
+          alert("حدث خطأ أثناء الإرسال: " + (data.message || ""));
+        }
+      } catch (err) {
+        alert("تعذر الاتصال بالخادم، تأكد من الإنترنت.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "إرسال الاستمارة";
+      }
+    }
+
+    // 2. التعرف الصوتي
+    let recognition = null;
+    let isRecording = false;
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      recognition = new SpeechRec();
+      recognition.lang = 'ar-IQ';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      recognition.onresult = (event) => {
+        let finalTranscript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          finalTranscript += event.results[i][0].transcript;
+        }
+        document.getElementById('voiceTranscript').value = finalTranscript;
+      };
+
+      recognition.onerror = () => {
+        stopRecordingUI();
+        document.getElementById('voiceStatus').innerText = "تعذر التقاط الصوت، تأكد من إذن الميكروفون.";
+      };
+
+      recognition.onend = () => {
+        if (isRecording) stopRecordingUI();
+      };
+    }
+
+    function toggleVoice() {
+      if (!recognition) {
+        alert("متصفحك لا يدعم الكتابة بالصوت، يرجى استخدام متصفح Google Chrome.");
+        return;
+      }
+      if (!isRecording) {
+        isRecording = true;
+        recognition.start();
+        document.getElementById('micBtn').classList.add('recording');
+        document.getElementById('voiceStatus').innerText = "جاري الاستماع... تحدث الآن بوضوح";
+      } else {
+        recognition.stop();
+        stopRecordingUI();
+      }
+    }
+
+    function stopRecordingUI() {
+      isRecording = false;
+      document.getElementById('micBtn').classList.remove('recording');
+      document.getElementById('voiceStatus').innerText = "تم إيقاف التسجيل. راجع النص ثم اضغط إرسال.";
+    }
+
+    async function submitVoiceText() {
+      const transcript = document.getElementById('voiceTranscript').value.trim();
+      if (!transcript) {
+        alert("يرجى تسجيل الصوت أو كتابة النص أولاً.");
+        return;
+      }
+
+      const btn = document.getElementById('voiceSubmitBtn');
+      btn.disabled = true;
+      btn.innerText = "جاري تنظيم البيانات وإرسالها...";
+
+      const extracted = localExtractArabicInfo(transcript);
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "submit",
+            fullName: extracted.fullName,
+            motherName: extracted.motherName,
+            address: extracted.address,
+            phone: extracted.phone
+          })
+        });
+        const data = await res.json();
+
+        if (data.status === "success") {
+          document.getElementById('voiceTranscript').value = "";
+          showKlisha(
+            "review",
+            "⏳ تم التقديم الصوتي - تحت المراجعة",
+            `حركة العصائب - مجموعة المركز
+
+الأخ العزيز: ${extracted.fullName}
+تم تسجيل استمارتك عبر النظام الصوتي بنجاح وهي حالياً (تحت المراجعة والتدقيق).
+
+يمكنك التحقق من قبولها ورفعها لاحقاً من تبويب (حالة الطلب).`
+          );
+        }
+      } catch (err) {
+        alert("حدث خطأ أثناء إرسال التسجيل.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "تحليل الصوت وإرسال الاستمارة";
+      }
+    }
+
+    // استخراج ذكي محلي للنص الصوتي بدون الحاجة لمفتاح API للعامة
+    function localExtractArabicInfo(text) {
+      const clean = text.replace(/[،,.]/g, ' ').replace(/\s+/g, ' ').trim();
+      const phoneMatch = clean.match(/(07\d{9}|7\d{9})/);
+      const phone = phoneMatch ? phoneMatch[0] : "غير مذكور";
+
+      let withoutPhone = clean.replace(phone, '').trim();
+      let motherName = "غير محدد";
+      let address = "غير محدد";
+      let fullName = withoutPhone;
+
+      const motherRegex = /(?:اسم الام|اسم الأم|امه|أمه|والدته)\s+([^\s]+(?:\s+[^\s]+){1,2})/;
+      const mMatch = withoutPhone.match(motherRegex);
+      if (mMatch) {
+        motherName = mMatch[1].trim();
+        withoutPhone = withoutPhone.replace(mMatch[0], '').trim();
+      }
+
+      const addrRegex = /(?:السكن|ساكن|عنوان|العنوان|منطقة|حي)\s+([^\s]+(?:\s+[^\s]+){0,3})/;
+      const aMatch = withoutPhone.match(addrRegex);
+      if (aMatch) {
+        address = aMatch[1].trim();
+        withoutPhone = withoutPhone.replace(aMatch[0], '').trim();
+      }
+
+      fullName = withoutPhone.replace(/^(اسمي|الاسم|اني|انا)\s+/g, '').trim() || clean;
+      return { fullName, motherName, address, phone };
+    }
+
+    // 3. الاستعلام عن حالة الطلب (تحت المعالجة / تم القبول والرفع)
+    async function checkStatus() {
+      const query = document.getElementById('searchQuery').value.trim();
+      if (!query) {
+        alert("يرجى إدخال رقم الهاتف أو الاسم الرباعي.");
+        return;
+      }
+
+      const btn = document.getElementById('searchBtn');
+      btn.disabled = true;
+      btn.innerText = "جاري البحث في السجل...";
+
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=check&q=${encodeURIComponent(query)}`);
+        const data = await res.json();
+
+        if (data.status === "found") {
+          if (data.approved) {
+            showKlisha(
+              "approved",
+              "✅ تم القبول والرفع بنجاح",
+              `حركة العصائب - مجموعة المركز
+
+تهانينا للأخ العزيز: (${data.fullName})
+تم تدقيق معلوماتك بالكامل وإكمال جميع المتطلبات، وتم القبول والرفع رسمياً ضمن قوائم العاطلين.
+
+نسأل الله لكم التوفيق والسداد.`
+            );
+          } else {
+            showKlisha(
+              "review",
+              "⏳ قيد التدقيق والمراجعة",
+              `حركة العصائب - مجموعة المركز
+
+الأخ العزيز: (${data.fullName})
+استمارتك مسجلة لدينا وحالتها حالياً: (${data.note || "تحت المعالجة"}).
+
+يرجى معاودة التحقق لاحقاً لحين إتمام التدقيق.`
+            );
+          }
+        } else {
+          showKlisha(
+            "review",
+            "⚠️ لا توجد بيانات مطابقة",
+            "لم يتم العثور على استمارة مطابقة للاسم أو الرقم المدخل. تأكد من كتابة الرقم بشكل صحيح أو قم بالتقديم من تبويب (التقديم المباشر)."
+          );
+        }
+      } catch (err) {
+        alert("تعذر الاستعلام حالياً، يرجى المحاولة بعد قليل.");
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "استعلام عن الحالة";
+      }
+    }
+
+    // 4. الدائرة السرية (5 ضغطات متتالية)
+    let secretClicks = 0;
+    let secretTimer = null;
+
+    document.getElementById('secretDot').addEventListener('click', () => {
+      secretClicks++;
+      clearTimeout(secretTimer);
+      secretTimer = setTimeout(() => { secretClicks = 0; }, 1800);
+
+      if (secretClicks >= 5) {
+        secretClicks = 0;
+        const savedKey = localStorage.getItem('gemini_admin_key') || '';
+        document.getElementById('geminiKeyInput').value = savedKey;
+        document.getElementById('secretModal').classList.add('open');
+      }
+    });
+
+    function closeSecretModal() {
+      document.getElementById('secretModal').classList.remove('open');
+    }
+
+    async function processSecretMessage() {
+      const apiKey = document.getElementById('geminiKeyInput').value.trim();
+      const msg = document.getElementById('secretMessage').value.trim();
+
+      if (!apiKey) {
+        alert("يرجى إدخال مفتاح Gemini API.");
+        return;
+      }
+      if (!msg) {
+        alert("يرجى لصق الكليشة أولاً.");
+        return;
+      }
+
+      localStorage.setItem('gemini_admin_key', apiKey);
+      const btn = document.getElementById('secretSendBtn');
+      btn.disabled = true;
+      btn.innerText = "جاري التحليل بالذكاء الاصطناعي...";
+
+      const prompt = `استخرج من النص التالي بيانات المتقدم وأرجعها بصيغة JSON فقط بدون أي نص إضافي أو علامات markdown:
+{"fullName": "الاسم الرباعي واللقب", "motherName": "اسم الام الثلاثي", "address": "السكن", "phone": "رقم الهاتف"}
+النص: ${msg}`;
+
+      try {
+        const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+        });
+        const aiData = await aiRes.json();
+        let raw = aiData.candidates[0].content.parts[0].text.replace(/```json|```/g, '').trim();
+        const parsed = JSON.parse(raw);
+
+        btn.innerText = "جاري الترحيل إلى الشيت...";
+
+        const sheetRes = await fetch(SCRIPT_URL, {
+          method: "POST",
+          body: JSON.stringify({
+            action: "submit",
+            fullName: parsed.fullName || "",
+            motherName: parsed.motherName || "",
+            address: parsed.address || "",
+            phone: parsed.phone || ""
+          })
+        });
+        const sheetData = await sheetRes.json();
+
+        if (sheetData.status === "success") {
+          document.getElementById('secretMessage').value = "";
+          closeSecretModal();
+          showKlisha(
+            "review",
+            "✅ تم التحليل والترحيل للشيت",
+            `حركة العصائب - مجموعة المركز
+
+تم استخراج البيانات وإضافتها للسجل بحالة (تحت المعالجة):
+• الاسم: ${parsed.fullName}
+• اسم الأم: ${parsed.motherName}
+• السكن: ${parsed.address}
+• الهاتف: ${parsed.phone}`
+          );
+        }
+      } catch (err) {
+        alert("حدث خطأ أثناء التحليل: " + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.innerText = "تحليل ذكي وترحيل للشيت";
+      }
+    }
+  </script>
+</body>
+</html>
