@@ -453,7 +453,7 @@
     <!-- 2. التسجيل الصوتي -->
     <div id="panel-voice" class="panel">
       <div class="hint-box">
-        مخصص لمن لا يجيد القراءة والكتابة: اضغط على الميكروفون واذكر <strong>(اسمك الرباعي واللقب، اسم الأم الثلاثي، السكن، ورقم الهاتف)</strong> وسيقوم النظام بكتابتها تلقائياً.
+        مخصص لمن لا يجيد القراءة والكتابة: اضغط على الميكروفون واذكر <strong>(اسمك الرباعي واللقب، اسم الأم الثلاثي، السكن، ورقم الهاتف)</strong> وسيقوم النظام بفهم كلامك تلقائياً.
       </div>
 
       <div class="voice-box">
@@ -498,22 +498,18 @@
   <div class="modal-backdrop" id="secretModal">
     <div class="secret-modal">
       <div class="modal-header">
-        <h3>⚡ بوابة الإدارة السريعة (تحليل الكليشات)</h3>
+        <h3>⚡ بوابة الإدارة السريعة (فهم السياق والترحيل)</h3>
         <button type="button" class="close-btn" onclick="closeSecretModal()">&times;</button>
       </div>
 
       <div class="field">
-        <label>مفتاح Gemini API (اختياري - يُحفظ في متصفحك فقط)</label>
+        <label>مفتاح Gemini API (يُحفظ في متصفحك فقط)</label>
         <input type="password" id="geminiKeyInput" placeholder="AIzaSy...">
       </div>
 
       <div class="field">
-        <label>الصق الكليشة أو الرسالة هنا (مهما كانت غير مرتبة)</label>
-        <textarea id="secretMessage" rows="5" placeholder="مثال:
-الاسم يوسف احمد عبد جاسم الساعدي
-اسم الأم وسن مزهر شالوش
-السكن الناصرية حي سومر
-رقم الهاتف 07780401896"></textarea>
+        <label>الصق الكليشة أو الرسالة بأي صياغة طبيعية</label>
+        <textarea id="secretMessage" rows="5" placeholder="اكتب أو الصق الرسالة كما وصلتك..."></textarea>
       </div>
 
       <button type="button" class="btn-royal" id="secretSendBtn" onclick="processSecretMessage()">تحليل ذكي وترحيل للشيت</button>
@@ -610,14 +606,13 @@
       }
     }
 
-    // 1. إرسال الاستمارة اليدوية
     async function submitManual(e) {
       e.preventDefault();
       const btn = document.getElementById('manualBtn');
       const fullName = document.getElementById('fullName').value.trim();
       const motherName = document.getElementById('motherName').value.trim();
       const address = document.getElementById('address').value.trim();
-      const phone = document.getElementById('phone').value.trim();
+      const phone = normalizeArabicDigits(document.getElementById('phone').value.trim());
 
       if (!fullName || !motherName || !address || !phone) return;
 
@@ -651,7 +646,6 @@
       }
     }
 
-    // 2. التعرف الصوتي
     let recognition = null;
     let isRecording = false;
 
@@ -714,9 +708,9 @@
 
       const btn = document.getElementById('voiceSubmitBtn');
       btn.disabled = true;
-      btn.innerText = "جاري تنظيم البيانات وإرسالها...";
+      btn.innerText = "جاري فهم الكلام وإرساله...";
 
-      const extracted = smartParseArabicKlisha(transcript);
+      const extracted = inferFromContext(transcript);
 
       try {
         const data = await postToScript({
@@ -751,62 +745,82 @@
       return String(str || "").replace(/[٠-٩]/g, d => String(arabicNums.indexOf(d)));
     }
 
-    // تقسيم الكليشة إلى 4 حقول مستقلة تماماً (الاسم، الأم، السكن، الهاتف)
-    function smartParseArabicKlisha(rawText) {
+    // استنتاج الحقول من السياق والترتيب الطبيعي للكلام دون التقيد بصيغة حرفية
+    function inferFromContext(rawText) {
       let text = normalizeArabicDigits(rawText)
+        .replace(/(\d)[\s\-–]+(\d)/g, "$1$2")
         .replace(/[،,.؛:：\-–|]+/g, " ")
         .replace(/\r?\n+/g, " ")
         .replace(/\s+/g, " ")
         .trim();
 
-      // 1. استخراج رقم الهاتف وحذفه من النص لكي لا يختلط بباقي الحقول
+      // 1. استخراج رقم الهاتف من أي مكان في النص
       let phone = "غير مذكور";
-      const phoneMatch = text.match(/(?:\b0?7\d{9}\b|\b7\d{9}\b)/);
+      const phoneMatch = text.match(/\b0?7\d{9}\b|\b7\d{9}\b/);
       if (phoneMatch) {
         phone = phoneMatch[0];
         text = text.replace(phoneMatch[0], " ").replace(/\s+/g, " ").trim();
       }
-      // إزالة كلمات مثل (رقم الهاتف / الرقم / تلفون)
-      text = text.replace(/\b(?:رقم\s*الهاتف|رقم\s*التلفون|رقم\s*الموبايل|الرقم|رقم|هاتف|تلفون)\b/gi, " ").replace(/\s+/g, " ").trim();
 
-      // 2. استخراج اسم الأم (كل ما يأتي بعد اسم الأم/الأم/امه/أمه وحتى كلمة السكن/العنوان/الزوجة/منطقة/حي)
-      let motherName = "غير محدد";
-      const motherPattern = /(?:اسم\s*الام\s*الثلاثي|اسم\s*الأم\s*الثلاثي|اسم\s*الام|اسم\s*الأم|اسم\s*ام|اسم\s*أم|الام|الأم|امه|أمه|والدته)\s+(.+?)(?=\s+(?:اسم\s*الزوجة|الزوجة|السكن|العنوان|عنوان\s*السكن|ساكن|منطقة|حي|قضاء|ناحية|الناصرية|ذي\s*قار)|$)/i;
-      const mMatch = text.match(motherPattern);
-      if (mMatch && mMatch[1]) {
-        motherName = mMatch[1].trim();
-        text = text.replace(mMatch[0], " ").replace(/\s+/g, " ").trim();
-      }
-
-      // حذف أي ذكر لاسم الزوجة حتى لا يدخل في الاسم أو السكن
-      text = text.replace(/(?:اسم\s*الزوجة|الزوجة)\s+(.+?)(?=\s+(?:السكن|العنوان|عنوان\s*السكن|ساكن|منطقة|حي|قضاء|ناحية)|$)/i, " ").replace(/\s+/g, " ").trim();
-
-      // 3. استخراج السكن
-      let address = "غير محدد";
-      const addrPattern = /(?:عنوان\s*السكن|السكن|العنوان|ساكن|منطقة|حي|قضاء|ناحية)\s+(.+?)(?=$)/i;
-      const aMatch = text.match(addrPattern);
-      if (aMatch && aMatch[1]) {
-        address = aMatch[1].trim();
-        text = text.replace(aMatch[0], " ").replace(/\s+/g, " ").trim();
-      }
-
-      // 4. استخراج الاسم الرباعي واللقب من المتبقي
-      let fullName = text
-        .replace(/^(?:الاسم\s*الرباعي\s*واللقب|الاسم\s*الرباعي|اسم\s*المتقدم|الاسم|اسم|اسمي|اني|انا)\s+/i, "")
+      // إزالة مقدمات التحية والكلمات الوصفية غير الاسمية
+      text = text
+        .replace(/\b(?:السلام\s*عليكم(?:\s*ورحمة\s*الله\s*وبركاته)?|مرحبا|هلا|الاخ|الأخ|اخوي|عاطل|متقدم|معلومات|بيانات)\b/gi, " ")
+        .replace(/\b(?:رقم\s*الهاتف|رقم\s*التلفون|رقم\s*الموبايل|الرقم|رقم|هاتف|تلفون)\b/gi, " ")
         .replace(/\s+/g, " ")
         .trim();
 
-      if (!fullName) fullName = "غير محدد";
+      // 2. استخراج السكن من سياق الأماكن أو كلمات السكن
+      let address = "غير محدد";
+      const placeCueMatch = text.match(/(?:ساكن|سكنه|سكني|السكن|عنوانه|عنواني|العنوان|منطقة|منطقه|حي|قضاء|ناحية|محافظة)\s+(.+?)(?=(?:\s+(?:اسمي|اسم|أسم|إسم|اني|انا|امه|أمه|والدته|ام|أم|الام|الأم|زوجتي|الزوجة|رقمه|رقمي|هاتفه|هاتفي))|$)/i);
+      if (placeCueMatch && placeCueMatch[1]) {
+        address = placeCueMatch[1].trim();
+        text = text.replace(placeCueMatch[0], " ").replace(/\s+/g, " ").trim();
+      } else {
+        const knownLocationMatch = text.match(/\b(?:الناصرية|الناصريه|ذي\s*قار|الشطرة|سوق\s*الشيوخ|الرفاعي|الغراف|البطحاء|الإصلاح|الجبايش|الفهود|سيد\s*دخيل|حي\s*سومر|حي\s*الشهداء|حي\s*الرافدين|حي\s*الجامعة|حي\s*أور|حي\s*الاكرم|الإسكان|الصوب\s*الكبير|الصوب\s*الصغير)\b(?:\s+[^\s]+){0,2}/i);
+        if (knownLocationMatch) {
+          address = knownLocationMatch[0].trim();
+          text = text.replace(knownLocationMatch[0], " ").replace(/\s+/g, " ").trim();
+        }
+      }
+
+      // استبعاد اسم الزوجة إذا ذُكر في النص حتى لا يختلط بالاسم أو الأم
+      text = text.replace(/(?:زوجتي|زوجته|الزوجة|ام\s*العيال|أم\s*العيال)\s+(.+?)(?=(?:\s+(?:اسمي|اسم|أسم|إسم|امه|أمه|والدته|ام|أم|الام|الأم|ساكن|السكن|العنوان|حي|منطقة))|$)/gi, " ").replace(/\s+/g, " ").trim();
+
+      // 3. استخراج اسم الأم من سياق الأمومة أو ما يأتي بعدها
+      let motherName = "غير محدد";
+      const motherCueMatch = text.match(/(?:[اأإ]سم\s*(?:الام|الأم|ام|أم)\s*(?:الثلاثي|الثلاث)?|[اأإ]سم\s*(?:الام|الأم|ام|أم)|امه|أمه|والدته|ام|أم|الام|الأم)\s+(.+?)(?=(?:\s+(?:اسمي|اسم|أسم|إسم|ساكن|السكن|العنوان|حي|منطقة|زوجتي|الزوجة))|$)/i);
+      if (motherCueMatch && motherCueMatch[1]) {
+        motherName = motherCueMatch[1].trim();
+        text = text.replace(motherCueMatch[0], " ").replace(/\s+/g, " ").trim();
+      }
+
+      // 4. استخراج اسم الشخص من سياق الاسم أو من بداية الكلام المتبقي
+      let fullName = "";
+      const nameCueMatch = text.match(/(?:اسمي|الاسم\s*الرباعي\s*واللقب|الاسم\s*الرباعي|اسم\s*المتقدم|[اأإ]سم|اني|انا)\s+(.+?)(?=(?:\s+(?:امه|أمه|والدته|ام|أم|الام|الأم|ساكن|السكن|العنوان|حي|منطقة|زوجتي|الزوجة))|$)/i);
+      if (nameCueMatch && nameCueMatch[1]) {
+        fullName = nameCueMatch[1].trim();
+      } else {
+        fullName = text.trim();
+      }
+
+      // إذا لم يُذكر اسم الأم بكلمة مفتاحية لكن هناك سلسلة طويلة من الأسماء، نفصل أول 4-5 كلمات للاسم وما بعدها للأم
+      const words = fullName.split(/\s+/).filter(Boolean);
+      if (motherName === "غير محدد" && words.length >= 6) {
+        fullName = words.slice(0, 4).join(" ");
+        motherName = words.slice(4, 7).join(" ");
+      } else if (motherName === "غير محدد" && words.length === 5) {
+        fullName = words.slice(0, 4).join(" ");
+        motherName = words[4];
+      }
 
       return {
-        fullName: fullName.slice(0, 120),
-        motherName: motherName.slice(0, 100),
-        address: address.slice(0, 120),
-        phone: phone.slice(0, 20)
+        fullName: (fullName || "غير محدد").slice(0, 120),
+        motherName: (motherName || "غير محدد").slice(0, 100),
+        address: (address || "غير محدد").slice(0, 120),
+        phone: (phone || "غير مذكور").slice(0, 20)
       };
     }
 
-    // 3. الاستعلام عن حالة الطلب (JSONP)
     async function checkStatus() {
       const query = normalizeArabicDigits(document.getElementById('searchQuery').value.trim());
       if (!query) {
@@ -850,7 +864,6 @@
       }
     }
 
-    // 4. الدائرة السرية (5 ضغطات متتالية)
     let secretClicks = 0;
     let secretTimer = null;
 
@@ -871,6 +884,7 @@
       document.getElementById('secretModal').classList.remove('open');
     }
 
+    // تحليل سياقي عبر Gemini أولاً، ثم التحليل السياقي المحلي كبديل فوري
     async function processSecretMessage() {
       const apiKey = document.getElementById('geminiKeyInput').value.trim();
       const msg = document.getElementById('secretMessage').value.trim();
@@ -880,25 +894,44 @@
       if (apiKey) localStorage.setItem('gemini_admin_key', apiKey);
       const btn = document.getElementById('secretSendBtn');
       btn.disabled = true;
-      btn.innerText = "جاري تحليل الكليشة والترحيل...";
+      btn.innerText = "جاري فهم السياق والترحيل...";
 
       let parsed = null;
 
-      if (apiKey && apiKey.startsWith("AIza")) {
+      if (apiKey) {
         try {
-          const prompt = `استخرج من النص التالي بيانات المتقدم وأرجعها بصيغة JSON فقط بدون أي نص إضافي أو علامات markdown:
-{"fullName": "الاسم الرباعي واللقب", "motherName": "اسم الام الثلاثي", "address": "السكن", "phone": "رقم الهاتف"}
-النص: ${msg}`;
+          const prompt = `افهم الرسالة التالية من سياق الكلام العربي العراقي واستخرج حقول المتقدم بدقة حتى لو لم تُكتب بعناوين منظمة.
+أرجع النتيجة بصيغة JSON فقط بدون أي شرح أو علامات markdown بهذا الشكل:
+{"fullName": "الاسم الرباعي واللقب", "motherName": "اسم الأم الثلاثي", "address": "السكن أو المحافظة والمنطقة", "phone": "رقم الهاتف"}
+الرسالة: ${msg}`;
 
-          const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+          const headers = { "Content-Type": "application/json" };
+          let endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent`;
+          if (apiKey.startsWith("AIza")) {
+            endpoint += `?key=${encodeURIComponent(apiKey)}`;
+          } else {
+            headers["Authorization"] = `Bearer ${apiKey}`;
+          }
+
+          const aiRes = await fetch(endpoint, {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
           });
-          const aiData = await aiRes.json();
-          const rawText = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
-          if (rawText) {
-            parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+
+          if (aiRes.ok) {
+            const aiData = await aiRes.json();
+            const rawText = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            const jsonMatch = rawText.replace(/```json|```/g, "").trim().match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              const obj = JSON.parse(jsonMatch[0]);
+              parsed = {
+                fullName: normalizeArabicDigits(obj.fullName || "").trim(),
+                motherName: normalizeArabicDigits(obj.motherName || "").trim(),
+                address: normalizeArabicDigits(obj.address || "").trim(),
+                phone: normalizeArabicDigits(obj.phone || "").trim()
+              };
+            }
           }
         } catch (_) {
           parsed = null;
@@ -906,7 +939,7 @@
       }
 
       if (!parsed || !parsed.fullName) {
-        parsed = smartParseArabicKlisha(msg);
+        parsed = inferFromContext(msg);
       }
 
       try {
