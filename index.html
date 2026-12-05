@@ -503,13 +503,17 @@
       </div>
 
       <div class="field">
-        <label>مفتاح Gemini API (يُحفظ في متصفحك فقط)</label>
+        <label>مفتاح Gemini API (اختياري - يُحفظ في متصفحك فقط)</label>
         <input type="password" id="geminiKeyInput" placeholder="AIzaSy...">
       </div>
 
       <div class="field">
         <label>الصق الكليشة أو الرسالة هنا (مهما كانت غير مرتبة)</label>
-        <textarea id="secretMessage" rows="5" placeholder="مثال: السلام عليكم هذا الاخ سجاد مهدي داود سلمان الخفاجي امه حسنه عوده حسين ساكن حي الرافدين رقمه 07872780893"></textarea>
+        <textarea id="secretMessage" rows="5" placeholder="مثال:
+الاسم يوسف احمد عبد جاسم الساعدي
+اسم الأم وسن مزهر شالوش
+السكن الناصرية حي سومر
+رقم الهاتف 07780401896"></textarea>
       </div>
 
       <button type="button" class="btn-royal" id="secretSendBtn" onclick="processSecretMessage()">تحليل ذكي وترحيل للشيت</button>
@@ -629,7 +633,7 @@
           phone
         });
 
-        if (data.status === "success") {
+        if (data && data.status === "success") {
           document.getElementById('manualForm').reset();
           showKlisha(
             "review",
@@ -731,7 +735,7 @@
           phone: extracted.phone
         });
 
-        if (data.status === "success") {
+        if (data && data.status === "success") {
           document.getElementById('voiceTranscript').value = "";
           document.getElementById('voiceStatus').innerText = "اضغط على الميكروفون وابدأ بالتحدث";
           showKlisha(
@@ -758,8 +762,14 @@
       }
     }
 
+    function normalizeArabicDigits(str) {
+      const arabicNums = "٠١٢٣٤٥٦٧٨٩";
+      return str.replace(/[٠-٩]/g, d => String(arabicNums.indexOf(d)));
+    }
+
     function localExtractArabicInfo(text) {
-      const clean = text.replace(/[،,.]/g, ' ').replace(/\s+/g, ' ').trim();
+      const normalized = normalizeArabicDigits(text);
+      const clean = normalized.replace(/[،,.]/g, ' ').replace(/\s+/g, ' ').trim();
       const phoneMatch = clean.match(/(07\d{9}|7\d{9})/);
       const phone = phoneMatch ? phoneMatch[0] : "غير مذكور";
 
@@ -787,7 +797,7 @@
 
     // 3. الاستعلام عن حالة الطلب (JSONP)
     async function checkStatus() {
-      const query = document.getElementById('searchQuery').value.trim();
+      const query = normalizeArabicDigits(document.getElementById('searchQuery').value.trim());
       if (!query) {
         showKlisha(
           "review",
@@ -858,45 +868,100 @@
       document.getElementById('secretModal').classList.remove('open');
     }
 
+    function smartParseArabicKlisha(rawText) {
+      const normalized = normalizeArabicDigits(rawText);
+      const lines = normalized
+        .split(/\r?\n/)
+        .map(l => l.trim())
+        .filter(Boolean);
+
+      let fullName = "";
+      let motherName = "";
+      let address = "";
+      let phone = "";
+
+      for (const line of lines) {
+        const cleanLine = line.replace(/[:：\-–]/g, " ").replace(/\s+/g, " ").trim();
+
+        const phoneMatch = cleanLine.match(/(07\d{9}|7\d{9})/);
+        if (phoneMatch && !phone) {
+          phone = phoneMatch[0];
+        }
+
+        if (/^(?:الاسم|اسم المتقدم|الاسم الرباعي(?:\s+واللقب)?)\b/i.test(cleanLine)) {
+          fullName = cleanLine.replace(/^(?:الاسم الرباعي واللقب|الاسم الرباعي|اسم المتقدم|الاسم)\s*/i, "").trim();
+        } else if (/^(?:اسم الام|اسم الأم|الام|الأم|امه|أمه|والدته)\b/i.test(cleanLine)) {
+          motherName = cleanLine.replace(/^(?:اسم الام الثلاثي|اسم الأم الثلاثي|اسم الام|اسم الأم|الام|الأم|امه|أمه|والدته)\s*/i, "").trim();
+        } else if (/^(?:السكن|العنوان|عنوان السكن|المنطقة|الحي)\b/i.test(cleanLine)) {
+          address = cleanLine.replace(/^(?:عنوان السكن|السكن|العنوان|المنطقة|الحي)\s*/i, "").trim();
+        }
+      }
+
+      if (!fullName || !motherName || !phone) {
+        const fallback = localExtractArabicInfo(normalized);
+        if (!fullName) fullName = fallback.fullName;
+        if (!motherName) motherName = fallback.motherName;
+        if (!address) address = fallback.address;
+        if (!phone) phone = fallback.phone;
+      }
+
+      return {
+        fullName: fullName || "غير محدد",
+        motherName: motherName || "غير محدد",
+        address: address || "غير محدد",
+        phone: phone || "غير مذكور"
+      };
+    }
+
     async function processSecretMessage() {
       const apiKey = document.getElementById('geminiKeyInput').value.trim();
       const msg = document.getElementById('secretMessage').value.trim();
 
-      if (!apiKey || !msg) return;
+      if (!msg) return;
 
-      localStorage.setItem('gemini_admin_key', apiKey);
+      if (apiKey) localStorage.setItem('gemini_admin_key', apiKey);
       const btn = document.getElementById('secretSendBtn');
       btn.disabled = true;
-      btn.innerText = "جاري التحليل بالذكاء الاصطناعي...";
+      btn.innerText = "جاري تحليل الكليشة والترحيل...";
 
-      const prompt = `استخرج من النص التالي بيانات المتقدم وأرجعها بصيغة JSON فقط بدون أي نص إضافي أو علامات markdown:
+      let parsed = null;
+
+      if (apiKey && apiKey.startsWith("AIza")) {
+        try {
+          const prompt = `استخرج من النص التالي بيانات المتقدم وأرجعها بصيغة JSON فقط بدون أي نص إضافي أو علامات markdown:
 {"fullName": "الاسم الرباعي واللقب", "motherName": "اسم الام الثلاثي", "address": "السكن", "phone": "رقم الهاتف"}
 النص: ${msg}`;
 
+          const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+          });
+          const aiData = await aiRes.json();
+          const rawText = aiData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (rawText) {
+            parsed = JSON.parse(rawText.replace(/```json|```/g, '').trim());
+          }
+        } catch (_) {
+          parsed = null;
+        }
+      }
+
+      if (!parsed) {
+        parsed = smartParseArabicKlisha(msg);
+      }
+
       try {
-        const aiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
-        });
-        const aiData = await aiRes.json();
-        const rawText = aiData && aiData.candidates && aiData.candidates[0] && aiData.candidates[0].content && aiData.candidates[0].content.parts && aiData.candidates[0].content.parts[0]
-          ? aiData.candidates[0].content.parts[0].text
-          : "";
-        const cleaned = rawText.replace(/```json|```/g, '').trim();
-        const parsed = JSON.parse(cleaned);
-
         btn.innerText = "جاري الترحيل إلى الشيت...";
-
         const sheetData = await postToScript({
           action: "submit",
-          fullName: parsed.fullName || "",
-          motherName: parsed.motherName || "",
-          address: parsed.address || "",
-          phone: parsed.phone || ""
+          fullName: parsed.fullName,
+          motherName: parsed.motherName,
+          address: parsed.address,
+          phone: parsed.phone
         });
 
-        if (sheetData.status === "success") {
+        if (sheetData && sheetData.status === "success") {
           document.getElementById('secretMessage').value = "";
           closeSecretModal();
           showKlisha(
@@ -904,12 +969,20 @@
             "✅ تم التحليل والترحيل للشيت",
             `حركة العصائب - مجموعة المركز\nالرابط المؤقت لإكمال العمل بين ما يكمل الموقع الرسمي\n\nتم استخراج البيانات وإضافتها للسجل بحالة (تحت المعالجة):\n• الاسم: ${parsed.fullName}\n• اسم الأم: ${parsed.motherName}\n• السكن: ${parsed.address}\n• الهاتف: ${parsed.phone}`
           );
+        } else {
+          closeSecretModal();
+          showKlisha(
+            "review",
+            "⚠️ تعذر الحفظ في الشيت",
+            "تم تحليل البيانات لكن لم يؤكد الشيت الحفظ. تأكد من تحديث نشر Apps Script."
+          );
         }
       } catch (_) {
+        closeSecretModal();
         showKlisha(
           "review",
-          "⚠️ تعذر تحليل الكليشة",
-          "تأكد من صحة مفتاح Gemini API وصياغة الكليشة ثم أعد المحاولة."
+          "⚠️ خطأ في الاتصال بالشيت",
+          "تعذر الاتصال بـ Google Sheets أثناء الترحيل، تأكد من الإنترنت وأعد المحاولة."
         );
       } finally {
         btn.disabled = false;
